@@ -1,48 +1,57 @@
-# 🖥 Stickers - Terminal Windows for macOS
+# Stickers - Terminal Window Manager for macOS
 
-Простая утилита для отображения списка окон терминала текущего рабочего стола в Stickies (Записки).
+Создаёт стикеры (Stickies.app) со списком терминалов на текущем рабочем столе.
 
 ## Возможности
 
-- Показывает только терминалы на **текущем desktop** (не все!)
-- Создаёт стикер-записку с кликабельным списком
-- Работает с русской и английской локализацией macOS
+- Показывает список Terminal окон на **текущем desktop**
+- Создаёт новый стикер с пронумерованным списком
+- Каждый рабочий стол может иметь свой отдельный стикер
+- Работает с русской и английской версией macOS
 
 ## Установка
 
-### Как приложение (.app)
+### 1. Отключите автопереключение Spaces
+
+**Важно!** Без этой настройки Stickies будет переключаться на другой рабочий стол.
 
 ```bash
+defaults write com.apple.dock workspaces-auto-swoosh -bool NO
+killall Dock
+```
+
+### 2. Установите скрипт
+
+```bash
+git clone https://github.com/nglain/stickers.git
+cd stickers
 ./install.sh
 ```
 
-Создаст `Терминалы.app` на рабочем столе.
-
-### Как команда
-
-```bash
-cp terminals-here.sh /usr/local/bin/terminals-here
-chmod +x /usr/local/bin/terminals-here
-```
+Или скопируйте `terminals-here.sh` на Desktop.
 
 ## Использование
 
-- **Приложение:** Дважды кликнуть на `Терминалы.app`
-- **Команда:** `terminals-here` в терминале
+Запустите скрипт - появится новый стикер со списком терминалов текущего desktop.
+
+Для удобства можно создать .app обёртку и добавить в Dock.
 
 ## Требования
 
 - macOS
-- Python 3 (для Quartz API)
-- Stickies.app (Записки)
+- Python 3 с модулем Quartz (Anaconda или PyObjC)
+- Права Accessibility для Terminal (System Preferences → Security → Accessibility)
 
-## Как работает
+## Как это работает
 
-1. Использует Quartz `CGWindowListCopyWindowInfo` для получения окон текущего Space
-2. Фильтрует только окна Terminal/Терминал
-3. Копирует список в буфер обмена
-4. Создаёт новую записку в Stickies через AppleScript UI automation
-5. Вставляет список через меню "Правка → Вставить"
+1. Используем Quartz API `CGWindowListCopyWindowInfo` для получения окон текущего Space
+2. Фильтруем только Terminal/Терминал окна
+3. Копируем список в буфер обмена
+4. Через AppleScript UI Scripting создаём новую записку в Stickies и вставляем текст
+
+## Версия
+
+v4 - без quit Stickies (сохраняет стикеры на своих рабочих столах)
 
 ## Автор
 

@@ -1,11 +1,14 @@
 #!/bin/bash
-# Показать терминалы ТОЛЬКО на текущем desktop в Stickies
+# Показать терминалы текущего desktop в Stickies
+# v4 - без quit, чтобы не переносить все записки
 
-# Получаем окна текущего desktop через Quartz API (Python)
-python3 << 'PYEOF' | pbcopy
+# Запоминаем ID этого окна терминала
+MY_WINDOW_ID=$(osascript -e 'tell application "Terminal" to get id of front window' 2>/dev/null)
+
+# Получаем список терминалов текущего desktop
+LIST=$(/opt/anaconda3/bin/python3 << 'PYEOF'
 import Quartz
 
-# Получаем окна только текущего Space (OnScreenOnly)
 windows = Quartz.CGWindowListCopyWindowInfo(
     Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements,
     Quartz.kCGNullWindowID
@@ -15,41 +18,54 @@ terminals = []
 for w in windows:
     owner = w.get('kCGWindowOwnerName', '')
     name = w.get('kCGWindowName', '')
-
-    # Только Terminal окна с именем
     if owner in ('Terminal', 'Терминал') and name:
-        # Обрезаем длинные имена
+        if 'Терминалы.command' in name or 'terminals-here' in name:
+            continue
         if len(name) > 55:
             name = name[:55] + "..."
         terminals.append(name)
 
-# Формируем список
 output = f"🖥 ТЕРМИНАЛЫ ({len(terminals)}):\n\n"
 for i, name in enumerate(terminals, 1):
     output += f"{i}. {name}\n"
 
 if not terminals:
-    output += "(нет окон терминала на этом desktop)"
+    output += "(нет окон терминала)"
 
 print(output)
 PYEOF
+)
 
-# Открываем Stickies и вставляем через меню
+# Копируем в буфер
+echo "$LIST" | pbcopy
+
+# Создаём стикер БЕЗ quit (чтобы не переносить старые записки)
 osascript << 'EOF'
-tell application "Stickies" to quit
-delay 0.5
+-- Запоминаем текущее приложение
+tell application "System Events"
+    set frontApp to name of first process whose frontmost is true
+end tell
+
+-- Быстро активируем Stickies, создаём записку, возвращаемся
 tell application "Stickies" to activate
 delay 0.5
 
 tell application "System Events"
     tell process "Stickies"
-        set frontmost to true
-        delay 0.3
         click menu item "Новая записка" of menu "Файл" of menu bar 1
         delay 0.3
         click menu item "Вставить" of menu "Правка" of menu bar 1
     end tell
 end tell
+
+delay 0.2
+
+-- Возвращаем фокус
+tell application "Terminal" to activate
 EOF
 
-echo "✅ Терминалы текущего desktop в Stickies"
+# Закрываем своё окно по ID
+if [ -n "$MY_WINDOW_ID" ]; then
+    sleep 0.3
+    osascript -e "tell application \"Terminal\" to close (first window whose id is $MY_WINDOW_ID)" 2>/dev/null &
+fi
